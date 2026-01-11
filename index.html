@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RealityMC — Admin Panel</title>
+
+<link rel="icon" href="https://i.imgur.com/MUuCPqr.png">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+
+<script>
+tailwind.config={
+  theme:{
+    extend:{
+      colors:{
+        fire1:'#FF3D00',
+        fire2:'#FF9100',
+        fire3:'#FFC400',
+        dark:'#050000'
+      },
+      fontFamily:{
+        heading:['Poppins'],
+        body:['Inter']
+      }
+    }
+  }
+}
+</script>
+
+<style>
+body{
+  font-family:Inter,sans-serif;
+  background:
+    radial-gradient(circle at top,#220000 0%,#0a0000 60%,#050000 100%);
+  color:#f3f4f6;
+}
+
+/* TEXT */
+.fire-text{
+  background:linear-gradient(90deg,#FF3D00,#FF9100,#FFC400);
+  -webkit-background-clip:text;
+  color:transparent;
+  text-shadow:0 0 18px rgba(255,140,0,.75);
+}
+
+/* GLASS */
+.glass{
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,150,0,.25);
+  backdrop-filter:blur(20px);
+  border-radius:1.4rem;
+  box-shadow:
+    inset 0 0 0.5px rgba(255,255,255,.2),
+    0 0 28px rgba(255,120,0,.18);
+}
+
+/* BUTTON */
+.btn-fire{
+  background:linear-gradient(90deg,#FF3D00,#FF9100,#FFC400);
+  color:#020617;
+  font-weight:700;
+  padding:.55rem 1.5rem;
+  border-radius:999px;
+  height:44px;
+  transition:.25s;
+}
+.btn-fire:hover{
+  transform:translateY(-2px);
+  box-shadow:0 0 18px rgba(255,150,0,.6);
+}
+
+/* RANK */
+.rank-btn{
+  width:100%;
+  padding:.55rem 1rem;
+  border-radius:999px;
+  background:rgba(0,0,0,.6);
+  border:1px solid rgba(255,150,0,.4);
+  cursor:pointer;
+}
+.rank-menu{
+  margin-top:.45rem;
+  background:rgba(10,0,0,.98);
+  border:1px solid rgba(255,150,0,.35);
+  border-radius:1rem;
+  overflow:hidden;
+}
+.rank-item{
+  padding:.55rem 1rem;
+  cursor:pointer;
+  transition:.2s;
+}
+.rank-item:hover{
+  background:linear-gradient(90deg,#FF3D00,#FF9100);
+  color:#020617;
+}
+
+/* CARD */
+.player-card{
+  position:relative;
+  transition:.25s;
+}
+.player-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 0 32px rgba(255,120,0,.25);
+}
+.player-card.open{z-index:50}
+
+/* SCROLL */
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-thumb{
+  background:linear-gradient(#FF3D00,#FF9100);
+  border-radius:99px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<header class="sticky top-0 z-50 backdrop-blur-xl bg-black/50 border-b border-orange-500/20">
+  <div class="max-w-6xl mx-auto px-6 py-5 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+      <img src="https://i.imgur.com/MUuCPqr.png" class="w-10 h-10">
+      <div>
+        <div class="font-heading text-xl fire-text">RealityMC</div>
+        <div class="text-xs text-gray-400">Admin Control Panel</div>
+      </div>
+    </div>
+    <div class="text-sm text-orange-300/80">
+      Luckperms Management
+    </div>
+  </div>
+</header>
+
+<!-- CONTENT -->
+<section class="py-16 max-w-6xl mx-auto px-6">
+  <input id="search" placeholder="🔍 Cari player..."
+    class="w-full mb-10 p-4 rounded-2xl bg-black/50 border border-orange-400/30 focus:outline-none focus:ring-2 focus:ring-orange-500">
+
+  <div id="player-list"
+    class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="border-t border-orange-500/20 bg-black/40 backdrop-blur-xl">
+  <div class="max-w-6xl mx-auto px-6 py-8 text-center text-sm text-gray-400">
+    <div class="fire-text font-heading text-lg mb-1">RealityMC Network</div>
+    © 2026 RealityMC • Admin Panel  
+    </div>
+  </div>
+</footer>
+
+<script>
+const API="http://basic-1.mineidhost.icu:19170";
+const list=document.getElementById("player-list");
+const search=document.getElementById("search");
+
+const normalizeRank=r=>r? r.toLowerCase().replace(/\s+/g,'-'):"default";
+
+const RANK_PRIORITY={
+  default:1,vornix:2,solryn:3,aureth:4,mythic:5,
+  zenith:6,media:7,moderator:8,admin:9,
+  developer:10,"co-owner":11,owner:12
+};
+
+const RANK_DISPLAY={
+  default:"ᴡᴀʀɢᴀ",
+  vornix:"ᴠᴏʀɴɪx",
+  solryn:"ѕᴏʟʀʏɴ",
+  aureth:"ᴀᴜʀᴇᴛʜ",
+  mythic:"ᴍʏᴛʜɪᴄ",
+  zenith:"ᴢᴇɴɪᴛʜ",
+  media:"ᴍᴇᴅɪᴀ",
+  moderator:"ᴍᴏᴅᴇʀᴀᴛᴏʀ",
+  admin:"ᴀᴅᴍɪɴ",
+  developer:"ᴅᴇᴠᴇʟᴏᴘᴇʀ",
+  "co-owner":"ᴄᴏ-ꜰᴏᴜɴᴅᴇʀ",
+  owner:"ꜰᴏᴜɴᴅᴇʀ"
+};
+
+let GROUPS=[];
+
+Promise.all([
+  fetch(API+"/groups").then(r=>r.json()),
+  fetch(API+"/players").then(r=>r.json())
+]).then(([groups, players])=>{
+  GROUPS = groups.sort((a,b)=>{
+    return (RANK_PRIORITY[normalizeRank(a.name)]??0) -
+           (RANK_PRIORITY[normalizeRank(b.name)]??0);
+  });
+
+  players.sort((a,b)=>{
+    return (RANK_PRIORITY[normalizeRank(b.rank)]??0) -
+           (RANK_PRIORITY[normalizeRank(a.rank)]??0)
+           || a.username.localeCompare(b.username);
+  });
+
+  players.forEach(renderPlayer);
+});
+
+search.oninput=()=>{
+  const v=search.value.toLowerCase();
+  document.querySelectorAll(".player-card").forEach(c=>{
+    c.style.display=c.dataset.username.includes(v)?"":"none";
+  });
+};
+
+function renderPlayer(p){
+  const raw=normalizeRank(p.rank);
+  const d=document.createElement("div");
+  d.className="player-card glass p-6 flex flex-col gap-5";
+  d.dataset.username=p.username.toLowerCase();
+
+  d.innerHTML=`
+    <div class="flex items-center gap-4">
+      <img src="https://mc-heads.net/avatar/${p.username}/96"
+        class="w-16 h-16 rounded-xl border border-orange-400">
+      <div>
+        <div class="font-semibold text-lg">${p.username}</div>
+        <div class="text-sm fire-text current-rank">
+          ${RANK_DISPLAY[raw]||raw}
+        </div>
+      </div>
+    </div>
+
+    <div class="relative">
+      <div class="rank-btn">
+        <span class="rank-value" data-rank="${raw}">
+          ${RANK_DISPLAY[raw]||raw}
+        </span>
+      </div>
+      <div class="rank-menu hidden absolute w-full"></div>
+    </div>
+
+    <button class="btn-fire w-full">Update Rank</button>
+    <div class="status text-xs text-center text-gray-400"></div>
+  `;
+
+  const menu=d.querySelector(".rank-menu");
+  const value=d.querySelector(".rank-value");
+  const btn=d.querySelector("button");
+  const cr=d.querySelector(".current-rank");
+  const status=d.querySelector(".status");
+
+  GROUPS.forEach(g=>{
+    const r=normalizeRank(g.name);
+    const i=document.createElement("div");
+    i.className="rank-item";
+    i.textContent=RANK_DISPLAY[r]||g.name;
+    i.onclick=()=>{
+      value.textContent=i.textContent;
+      value.dataset.rank=r;
+      menu.classList.add("hidden");
+      d.classList.remove("open");
+    };
+    menu.appendChild(i);
+  });
+
+  d.querySelector(".rank-btn").onclick=e=>{
+    e.stopPropagation();
+    document.querySelectorAll(".player-card").forEach(c=>{
+      if(c!==d){
+        c.classList.remove("open");
+        c.querySelector(".rank-menu")?.classList.add("hidden");
+      }
+    });
+    d.classList.toggle("open");
+    menu.classList.toggle("hidden");
+  };
+
+  btn.onclick=()=>{
+    status.textContent="⏳ Updating...";
+    fetch(API+"/set-rank",{
+      method:"POST",
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:p.username,rank:value.dataset.rank})
+    })
+    .then(r=>r.json())
+    .then(res=>{
+      status.textContent=res.success?"✅ Updated":"❌ Failed";
+      if(res.success) cr.textContent=value.textContent;
+    })
+    .catch(()=>status.textContent="❌ Error");
+  };
+
+  list.appendChild(d);
+}
+
+document.addEventListener("click",()=>{
+  document.querySelectorAll(".player-card").forEach(c=>{
+    c.classList.remove("open");
+    c.querySelector(".rank-menu")?.classList.add("hidden");
+  });
+});
+</script>
+
+</body>
+</html>
